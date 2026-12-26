@@ -24,11 +24,11 @@ bool isOptEnabled(const std::string& key) {
 
 // 1. Bloqueo real de particulas (0 particulas creadas y nodo oculto)
 class $modify(OmegaParticlesBase, cocos2d::CCParticleSystem) {
-    bool initWithTotalParticles(unsigned int numberOfParticles) {
+    bool initWithTotalParticles(unsigned int numberOfParticles, bool oldMode) {
         if (isOptEnabled("opt-zero-particles")) {
-            return CCParticleSystem::initWithTotalParticles(0);
+            return CCParticleSystem::initWithTotalParticles(0, oldMode);
         }
-        return CCParticleSystem::initWithTotalParticles(numberOfParticles);
+        return CCParticleSystem::initWithTotalParticles(numberOfParticles, oldMode);
     }
 
     void update(float dt) {
@@ -40,9 +40,9 @@ class $modify(OmegaParticlesBase, cocos2d::CCParticleSystem) {
     }
 };
 
-// 2. Bloqueo de Glow y Modo Omega Layout (solo bloques jugables)
+// 2. Bloqueo de Glow (usando std::string de Geode 6) y Modo Omega Layout
 class $modify(OmegaGameObject, GameObject) {
-    void addGlow(gd::string frame) {
+    void addGlow(std::string frame) {
         if (isOptEnabled("opt-disable-glow")) return;
         GameObject::addGlow(frame);
     }
@@ -141,4 +141,3 @@ class $modify(OmegaMenuBG, MenuGameLayer) {
         MenuGameLayer::update(dt);
     }
 };
-
