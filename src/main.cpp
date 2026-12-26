@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/GameObject.hpp>
+#include <Geode/modify/GJGameLevel.hpp>
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/ShaderLayer.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
@@ -21,7 +22,15 @@ bool isOptEnabled(const std::string& key) {
     return mod->getSettingValue<bool>(key);
 }
 
+// 1. Bloqueo real de particulas (0 particulas creadas y nodo oculto)
 class $modify(OmegaParticlesBase, cocos2d::CCParticleSystem) {
+    bool initWithTotalParticles(unsigned int numberOfParticles) {
+        if (isOptEnabled("opt-zero-particles")) {
+            return CCParticleSystem::initWithTotalParticles(0);
+        }
+        return CCParticleSystem::initWithTotalParticles(numberOfParticles);
+    }
+
     void update(float dt) {
         if (isOptEnabled("opt-zero-particles")) {
             this->setVisible(false);
@@ -31,6 +40,34 @@ class $modify(OmegaParticlesBase, cocos2d::CCParticleSystem) {
     }
 };
 
+// 2. Bloqueo de Glow y Modo Omega Layout (solo bloques jugables)
+class $modify(OmegaGameObject, GameObject) {
+    void addGlow(gd::string frame) {
+        if (isOptEnabled("opt-disable-glow")) return;
+        GameObject::addGlow(frame);
+    }
+
+    void setVisible(bool visible) {
+        if (visible && isOptEnabled("opt-omega-layout")) {
+            if (this->m_objectType == GameObjectType::Decoration) {
+                GameObject::setVisible(false);
+                return;
+            }
+        }
+        GameObject::setVisible(visible);
+    }
+};
+
+// 3. Forzar LDM automatico al cargar cualquier nivel
+class $modify(OmegaLevel, GJGameLevel) {
+    bool init() {
+        if (!GJGameLevel::init()) return false;
+        this->m_lowDetailModeToggled = true;
+        return true;
+    }
+};
+
+// 4. Bloqueo real de Shaders 2.2
 class $modify(OmegaShaders, ShaderLayer) {
     void visit() {
         if (isOptEnabled("opt-disable-shaders")) return;
@@ -38,30 +75,7 @@ class $modify(OmegaShaders, ShaderLayer) {
     }
 };
 
-class $modify(OmegaBaseGameLayer, GJBaseGameLayer) {
-    void update(float dt) {
-        GJBaseGameLayer::update(dt);
-
-        if (isOptEnabled("opt-disable-glow")) {
-            if (this->m_glowLayer) this->m_glowLayer->setVisible(false);
-        }
-
-        if (isOptEnabled("opt-zero-particles")) {
-            if (this->m_particleLayer) this->m_particleLayer->setVisible(false);
-            if (this->m_player1 && this->m_player1->m_playerGroundParticles) {
-                this->m_player1->m_playerGroundParticles->setVisible(false);
-            }
-        }
-
-        if (isOptEnabled("opt-omega-layout")) {
-            if (this->m_detailBatchNode) this->m_detailBatchNode->setVisible(false);
-            if (this->m_detailBlendedBatchNode) this->m_detailBlendedBatchNode->setVisible(false);
-            if (this->m_main2BatchNode) this->m_main2BatchNode->setVisible(false);
-            if (this->m_main2BlendedBatchNode) this->m_main2BlendedBatchNode->setVisible(false);
-        }
-    }
-};
-
+// 5. Limpieza de estelas y efectos del jugador
 class $modify(OmegaPlayer, PlayerObject) {
     void playDeathEffect() {
         if (isOptEnabled("opt-zero-death")) return;
@@ -80,6 +94,7 @@ class $modify(OmegaPlayer, PlayerObject) {
     }
 };
 
+// 6. Control de fondo, suelo, barra de progreso y shake en PlayLayer
 class $modify(OmegaPlayLayer, PlayLayer) {
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
@@ -110,6 +125,7 @@ class $modify(OmegaPlayLayer, PlayLayer) {
     }
 };
 
+// 7. Menu estatico y transiciones 0s
 class $modify(OmegaTransitions, cocos2d::CCTransitionFade) {
     static CCTransitionFade* create(float duration, CCScene* scene) {
         if (isOptEnabled("opt-instant-menu")) {
@@ -125,3 +141,4 @@ class $modify(OmegaMenuBG, MenuGameLayer) {
         MenuGameLayer::update(dt);
     }
 };
+
