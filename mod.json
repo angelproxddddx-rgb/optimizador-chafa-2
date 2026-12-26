@@ -1,0 +1,42 @@
+{
+    "geode": "6.2.0",
+    "gd": {
+        "win": "2.2091",
+        "android": "2.2091",
+        "mac": "2.2091",
+        "ios": "2.2091"
+    },
+    "id": "custom.omega-fps-optimizer",
+    "name": "Omega FPS Optimizer",
+    "version": "v3.0.0",
+    "developer": "Custom",
+    "description": "Optimizacion limite de motor para Geometry Dash.",
+    "settings": {
+        "ultra-preset": {
+            "type": "string",
+            "name": "Nivel de Agresividad",
+            "default": "extreme",
+            "one-of": ["custom", "extreme", "omega"]
+        },
+        "opt-res-scale": {
+            "type": "float",
+            "name": "Escala de Resolucion Interna",
+            "default": 0.5,
+            "min": 0.1,
+            "max": 1.0
+        },
+        "opt-frustum-culling": { "type": "bool", "name": "Frustum Culling Agresivo", "default": true },
+        "opt-omega-layout": { "type": "bool", "name": "Modo Omega Layout (Sin Decoracion)", "default": false },
+        "opt-disable-shaders": { "type": "bool", "name": "Anular Shaders 2.2", "default": true },
+        "opt-disable-glow": { "type": "bool", "name": "Eliminar Glow", "default": true },
+        "opt-zero-particles": { "type": "bool", "name": "Eliminar 100% Particulas", "default": true },
+        "opt-zero-trails": { "type": "bool", "name": "Eliminar Estelas", "default": true },
+        "opt-zero-death": { "type": "bool", "name": "Eliminar Explosion de Muerte", "default": true },
+        "opt-zero-shake": { "type": "bool", "name": "Bloquear Shake", "default": true },
+        "opt-force-ldm": { "type": "bool", "name": "Forzar LDM", "default": true },
+        "opt-hide-layers": { "type": "bool", "name": "Ocultar Background y Ground", "default": true },
+        "opt-hide-text": { "type": "bool", "name": "Ocultar Barra de Progreso", "default": true },
+        "opt-instant-menu": { "type": "bool", "name": "Transiciones 0s", "default": true },
+        "opt-ram-purge": { "type": "bool", "name": "Limpiar Cache RAM", "default": true }
+    }
+}
