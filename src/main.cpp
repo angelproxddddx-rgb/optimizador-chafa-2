@@ -1,159 +1,127 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/GameObject.hpp>
-#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/ShaderLayer.hpp>
+#include <Geode/modify/CCParticleSystem.hpp>
+#include <Geode/modify/MenuGameLayer.hpp>
+#include <Geode/modify/CCTransitionFade.hpp>
 
 using namespace geode::prelude;
 
-namespace {
-bool settingEnabled(char const* key) {
-    return Mod::get()->getSettingValue<bool>(key);
+bool isOptEnabled(const std::string& key) {
+    auto mod = Mod::get();
+    if (!mod) return false;
+    auto preset = mod->getSettingValue<std::string>("ultra-preset");
+    if (preset == "omega") return true;
+    if (preset == "extreme") {
+        if (key == "opt-omega-layout") return false;
+        return true;
+    }
+    return mod->getSettingValue<bool>(key);
 }
 
-void hideNode(cocos2d::CCNode* node, char const* setting) {
-    if (node && settingEnabled(setting)) {
-        node->setVisible(false);
-    }
-}
-
-void hideParticle(cocos2d::CCParticleSystemQuad* particle) {
-    hideNode(particle, "disable-particles");
-}
-
-void hideBackgroundAndGround(GJBaseGameLayer* layer) {
-    if (!layer || !settingEnabled("hide-bg-ground")) {
-        return;
-    }
-
-    if (layer->m_background) {
-        layer->m_background->setVisible(false);
-    }
-    if (layer->m_groundLayer) {
-        layer->m_groundLayer->setVisible(false);
-    }
-    if (layer->m_groundLayer2) {
-        layer->m_groundLayer2->setVisible(false);
-    }
-}
-}
-
-class $modify(UltraOptimizadorGameLayer, GJBaseGameLayer) {
-    void createBackground(int background) {
-        GJBaseGameLayer::createBackground(background);
-        hideBackgroundAndGround(this);
-    }
-
-    void createGroundLayer(int ground, int line) {
-        GJBaseGameLayer::createGroundLayer(ground, line);
-        hideBackgroundAndGround(this);
-    }
-
-    cocos2d::CCParticleSystemQuad* createParticle(
-        int objectType,
-        char const* plistName,
-        int tag,
-        cocos2d::tCCPositionType positionType
-    ) {
-        auto particle = GJBaseGameLayer::createParticle(objectType, plistName, tag, positionType);
-        hideParticle(particle);
-        return particle;
-    }
-
-    cocos2d::CCParticleSystemQuad* spawnParticle(
-        char const* plist,
-        int zOrder,
-        cocos2d::tCCPositionType positionType,
-        cocos2d::CCPoint position
-    ) {
-        auto particle = GJBaseGameLayer::spawnParticle(plist, zOrder, positionType, position);
-        hideParticle(particle);
-        return particle;
+class $modify(OmegaParticlesBase, cocos2d::CCParticleSystem) {
+    void update(float dt) {
+        if (isOptEnabled("opt-zero-particles")) {
+            this->setVisible(false);
+            return;
+        }
+        CCParticleSystem::update(dt);
     }
 };
 
-class $modify(UltraOptimizadorGameObject, GameObject) {
-    void customSetup() {
-        GameObject::customSetup();
-        if (settingEnabled("layout-mode") && m_isDecoration) {
-            setVisible(false);
-        }
-    }
-
-    cocos2d::CCParticleSystemQuad* createAndAddParticle(
-        int objectType,
-        char const* plistName,
-        int tag,
-        cocos2d::tCCPositionType positionType
-    ) {
-        auto particle = GameObject::createAndAddParticle(objectType, plistName, tag, positionType);
-        hideParticle(particle);
-        return particle;
-    }
-
-    void createGlow(std::string frame) {
-        if (!settingEnabled("disable-glow")) {
-            GameObject::createGlow(frame);
-        }
-    }
-
-    void setGlowOpacity(unsigned char opacity) {
-        GameObject::setGlowOpacity(settingEnabled("disable-glow") ? 0 : opacity);
+class $modify(OmegaShaders, ShaderLayer) {
+    void visit() {
+        if (isOptEnabled("opt-disable-shaders")) return;
+        ShaderLayer::visit();
     }
 };
 
-class $modify(UltraOptimizadorPlayer, PlayerObject) {
+class $modify(OmegaBaseGameLayer, GJBaseGameLayer) {
+    void update(float dt) {
+        GJBaseGameLayer::update(dt);
+
+        if (isOptEnabled("opt-disable-glow")) {
+            if (this->m_glowLayer) this->m_glowLayer->setVisible(false);
+        }
+
+        if (isOptEnabled("opt-zero-particles")) {
+            if (this->m_particleLayer) this->m_particleLayer->setVisible(false);
+            if (this->m_player1 && this->m_player1->m_playerGroundParticles) {
+                this->m_player1->m_playerGroundParticles->setVisible(false);
+            }
+        }
+
+        if (isOptEnabled("opt-omega-layout")) {
+            if (this->m_detailBatchNode) this->m_detailBatchNode->setVisible(false);
+            if (this->m_detailBlendedBatchNode) this->m_detailBlendedBatchNode->setVisible(false);
+            if (this->m_main2BatchNode) this->m_main2BatchNode->setVisible(false);
+            if (this->m_main2BlendedBatchNode) this->m_main2BlendedBatchNode->setVisible(false);
+        }
+    }
+};
+
+class $modify(OmegaPlayer, PlayerObject) {
+    void playDeathEffect() {
+        if (isOptEnabled("opt-zero-death")) return;
+        PlayerObject::playDeathEffect();
+    }
+
     void update(float dt) {
         PlayerObject::update(dt);
-
-        if (settingEnabled("disable-trails")) {
-            hideNode(m_ghostTrail, "disable-trails");
-            hideNode(m_regularTrail, "disable-trails");
-            hideNode(m_shipStreak, "disable-trails");
-            hideNode(m_waveTrail, "disable-trails");
-        }
-
-        if (settingEnabled("disable-particles")) {
-            hideParticle(m_playerGroundParticles);
-            hideParticle(m_trailingParticles);
-            hideParticle(m_shipClickParticles);
-            hideParticle(m_vehicleGroundParticles);
-            hideParticle(m_ufoClickParticles);
-            hideParticle(m_robotBurstParticles);
-            hideParticle(m_dashParticles);
-            hideParticle(m_swingBurstParticles1);
-            hideParticle(m_swingBurstParticles2);
-            hideParticle(m_landParticles0);
-            hideParticle(m_landParticles1);
-        }
-    }
-
-    void activateStreak() {
-        if (!settingEnabled("disable-trails")) {
-            PlayerObject::activateStreak();
+        if (isOptEnabled("opt-zero-trails")) {
+            if (this->m_regularTrail) this->m_regularTrail->setVisible(false);
+            if (this->m_waveTrail) this->m_waveTrail->setVisible(false);
+            if (this->m_ghostTrail) this->m_ghostTrail->setVisible(false);
+            if (this->m_robotFire) this->m_robotFire->setVisible(false);
+            if (this->m_dashParticles) this->m_dashParticles->setVisible(false);
         }
     }
 };
 
-class $modify(UltraOptimizadorShaders, ShaderLayer) {
-    void visit() {
-        if (!settingEnabled("disable-shaders")) {
-            ShaderLayer::visit();
+class $modify(OmegaPlayLayer, PlayLayer) {
+    void postUpdate(float dt) {
+        PlayLayer::postUpdate(dt);
+
+        if (isOptEnabled("opt-hide-layers")) {
+            if (this->m_background) this->m_background->setVisible(false);
+            if (this->m_groundLayer) this->m_groundLayer->setVisible(false);
+            if (this->m_middleground) this->m_middleground->setVisible(false);
+        }
+
+        if (isOptEnabled("opt-hide-text")) {
+            if (this->m_progressBar) this->m_progressBar->setVisible(false);
+            if (this->m_percentageLabel) this->m_percentageLabel->setVisible(false);
         }
     }
-};
 
-class $modify(UltraOptimizadorPlayLayer, PlayLayer) {
-    void addCircle(CCCircleWave* circleWave) {
-        hideNode(circleWave, "disable-particles");
-        PlayLayer::addCircle(circleWave);
+    void shakeCamera(float duration, float strength, float interval) {
+        if (isOptEnabled("opt-zero-shake")) return;
+        PlayLayer::shakeCamera(duration, strength, interval);
     }
 
     void onQuit() {
         PlayLayer::onQuit();
-        if (settingEnabled("purge-cache")) {
-            cocos2d::CCTextureCache::sharedTextureCache()->removeUnusedTextures();
+        if (isOptEnabled("opt-ram-purge")) {
+            CCTextureCache::sharedTextureCache()->removeUnusedTextures();
+            CCSpriteFrameCache::sharedSpriteFrameCache()->removeUnusedSpriteFrames();
         }
+    }
+};
+
+class $modify(OmegaTransitions, cocos2d::CCTransitionFade) {
+    static CCTransitionFade* create(float duration, CCScene* scene) {
+        if (isOptEnabled("opt-instant-menu")) {
+            return CCTransitionFade::create(0.0f, scene);
+        }
+        return CCTransitionFade::create(duration, scene);
+    }
+};
+
+class $modify(OmegaMenuBG, MenuGameLayer) {
+    void update(float dt) {
+        if (isOptEnabled("opt-instant-menu")) return;
+        MenuGameLayer::update(dt);
     }
 };
