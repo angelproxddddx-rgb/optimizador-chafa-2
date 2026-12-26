@@ -1,22 +1,15 @@
-name: Build Mod
+name: Build Mod Windows
 on: [push, workflow_dispatch]
 jobs:
   build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        include:
-          - { os: windows-latest, target: Win64 }
-          - { os: ubuntu-latest, target: Android64 }
-          - { os: ubuntu-latest, target: Android32 }
-          - { os: macos-latest, target: MacOS }
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: geode-sdk/build-geode-mod@main
         id: mod
         with:
-          target: ${{ matrix.target }}
+          target: Win64
       - uses: actions/upload-artifact@v4
         with:
-          name: Mod-${{ matrix.target }}
+          name: Mod-Win64
           path: ${{ steps.mod.outputs.build-output }}
